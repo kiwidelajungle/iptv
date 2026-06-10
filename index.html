@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PULSE — Gérez vos playlists</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090D;--surface:#0E1219;--surface2:#161C26;--line:rgba(255,255,255,.08);
+  --text:#EAF0F7;--muted:rgba(234,240,247,.55);--signal:#2BF2A2;--signal-dim:rgba(43,242,162,.12);
+  --danger:#FF5470;--focus:0 0 0 3px var(--signal);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:10px}
+a{color:var(--signal)}
+
+.hero{
+  position:relative;padding:64px 24px 56px;text-align:center;
+  background:radial-gradient(900px 480px at 50% -10%,rgba(43,242,162,.10),transparent 60%),var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:26px}
+.brand-dot{color:var(--signal);font-size:18px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.brand-name{font-family:'Sora',sans-serif;font-weight:800;letter-spacing:8px;font-size:22px}
+.hero h1{font-family:'Sora',sans-serif;font-weight:800;font-size:clamp(30px,6vw,48px);letter-spacing:-1px}
+.hero p{color:var(--muted);margin-top:10px}
+
+.wrap{max-width:560px;margin:-28px auto 60px;padding:0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:30px}
+.card h2{font-family:'Sora',sans-serif;font-weight:600;font-size:22px;margin-bottom:20px;text-align:center}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+label .req{color:var(--danger)}
+input,select{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:13px 15px;font-size:15px}
+input::placeholder{color:var(--muted)}
+.btn{width:100%;background:var(--signal);color:#04130C;font-family:'Sora',sans-serif;font-weight:700;
+  padding:15px;border-radius:12px;font-size:16px;margin-top:22px}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.msg{margin-top:14px;font-size:14px;padding:11px 14px;border-radius:10px;display:none}
+.msg.err{display:block;background:rgba(255,84,112,.1);color:var(--danger);border:1px solid rgba(255,84,112,.3)}
+.msg.ok{display:block;background:var(--signal-dim);color:var(--signal);border:1px solid rgba(43,242,162,.3)}
+
+.hidden{display:none}
+.status{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:14px}
+.badge{padding:4px 11px;border-radius:999px;font-weight:700;font-size:12px}
+.badge.active{background:var(--signal-dim);color:var(--signal)}
+.badge.expired{background:rgba(255,84,112,.12);color:var(--danger)}
+
+.pl{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.pl-info b{display:block;font-size:15px}
+.pl-info span{color:var(--muted);font-size:12px;word-break:break-all}
+.pl-del{color:var(--danger);font-size:13px;font-weight:600;padding:8px 12px;border:1px solid rgba(255,84,112,.3);border-radius:9px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--signal);color:#04130C}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+.row-actions{display:flex;gap:10px;margin-top:8px}
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="brand"><span class="brand-dot">●</span><span class="brand-name">PULSE</span></div>
+    <h1>Gérez vos playlists</h1>
+    <p>Où que vous soyez, ajoutez vos listes à votre lecteur.</p>
+  </div>
+
+  <div class="wrap">
+    <!-- LOGIN -->
+    <div class="card" id="loginCard">
+      <h2>Connexion à votre lecteur</h2>
+      <label>Adresse MAC <span class="req">*</span></label>
+      <input id="mac" placeholder="ex. c8:a4:76:30:47:48" autocomplete="off" />
+      <label>Clé de l'appareil <span class="req">*</span></label>
+      <input id="key" placeholder="ex. 123456" autocomplete="off" />
+      <button class="btn" id="loginBtn">Se connecter</button>
+      <div class="msg" id="loginMsg"></div>
+      <p style="color:var(--muted);font-size:12px;margin-top:16px;text-align:center">
+        MAC et clé sont affichées dans PULSE → Compte.
+      </p>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="card hidden" id="dashCard">
+      <div class="status">
+        <div>Appareil <b id="dMac"></b></div>
+        <span class="badge" id="dBadge"></span>
+      </div>
+      <div id="plList"></div>
+
+      <div class="tabs">
+        <button class="on" id="tabM3u">Lien M3U</button>
+        <button id="tabXt">Xtream Codes</button>
+      </div>
+      <label>Nom</label>
+      <input id="plName" placeholder="ex. Salon" />
+      <div id="m3uFields">
+        <label>URL M3U</label>
+        <input id="plUrl" placeholder="https://…/playlist.m3u" />
+      </div>
+      <div id="xtFields" class="hidden">
+        <label>Serveur</label><input id="xtHost" placeholder="http://serveur:port" />
+        <label>Utilisateur</label><input id="xtUser" placeholder="utilisateur" />
+        <label>Mot de passe</label><input id="xtPass" type="password" placeholder="mot de passe" />
+      </div>
+      <button class="btn" id="addBtn">Ajouter la playlist</button>
+      <div class="msg" id="dashMsg"></div>
+      <div class="row-actions">
+        <button class="btn btn-ghost" id="refreshBtn">Actualiser</button>
+        <button class="btn btn-ghost" id="logoutBtn">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">PULSE ne vend ni playlists ni abonnements. Lecteur multimédia uniquement.</p>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+// ⚠️ Remplace par tes valeurs Supabase (URL + clé anon publique)
+const SUPABASE_URL = 'https://kxwhjxtvmjyhcbocptfj.supabase.co'
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4d2hqeHR2bWp5aGNib2NwdGZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExMjIxNjgsImV4cCI6MjA5NjY5ODE2OH0.xpVoE6_qKKmWDrWcSHPjc1z7ldEYDQkT302tKlyqfTc'
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON)
+
+const $ = id => document.getElementById(id)
+let mac = '', key = '', tab = 'm3u'
+
+const show = (el, type, txt) => { el.className = 'msg ' + type; el.textContent = txt }
+
+// ── Connexion ──
+$('loginBtn').onclick = async () => {
+  mac = $('mac').value.trim().toLowerCase()
+  key = $('key').value.trim()
+  if (!mac || !key) return show($('loginMsg'), 'err', 'Renseignez la MAC et la clé.')
+  $('loginBtn').disabled = true
+  try {
+    const { data, error } = await sb.rpc('device_state', { p_mac: mac, p_key: key })
+    if (error) throw error
+    if (data?.error === 'not_found') return show($('loginMsg'), 'err', 'Appareil introuvable. Vérifiez MAC et clé.')
+    localStorage.setItem('pulse.web.mac', mac)
+    localStorage.setItem('pulse.web.key', key)
+    renderDash(data)
+  } catch (e) {
+    show($('loginMsg'), 'err', 'Erreur de connexion. Réessayez.')
+  } finally { $('loginBtn').disabled = false }
+}
+
+// ── Rendu du tableau de bord ──
+function renderDash(state) {
+  $('loginCard').classList.add('hidden')
+  $('dashCard').classList.remove('hidden')
+  $('dMac').textContent = state.mac
+  const active = state.active
+  $('dBadge').className = 'badge ' + (active ? 'active' : 'expired')
+  $('dBadge').textContent = active ? 'Actif' : 'Expiré'
+  const list = $('plList'); list.innerHTML = ''
+  if (!state.playlists?.length) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:14px;margin-bottom:14px">Aucune playlist. Ajoutez-en une ci-dessous.</p>'
+  } else {
+    for (const p of state.playlists) {
+      const div = document.createElement('div'); div.className = 'pl'
+      div.innerHTML = `<div class="pl-info"><b>${esc(p.name)}</b><span>${esc(p.url || p.xt_host || '')}</span></div>`
+      const del = document.createElement('button'); del.className = 'pl-del'; del.textContent = 'Supprimer'
+      del.onclick = () => deletePlaylist(p.id)
+      div.appendChild(del); list.appendChild(div)
+    }
+  }
+}
+const esc = s => (s || '').replace(/[<>&"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;' }[c]))
+
+// ── Onglets ──
+$('tabM3u').onclick = () => { tab='m3u'; $('tabM3u').classList.add('on'); $('tabXt').classList.remove('on'); $('m3uFields').classList.remove('hidden'); $('xtFields').classList.add('hidden') }
+$('tabXt').onclick = () => { tab='xtream'; $('tabXt').classList.add('on'); $('tabM3u').classList.remove('on'); $('xtFields').classList.remove('hidden'); $('m3uFields').classList.add('hidden') }
+
+// ── Ajout playlist ──
+$('addBtn').onclick = async () => {
+  const name = $('plName').value.trim() || (tab === 'm3u' ? 'Playlist' : 'Xtream')
+  const args = { p_mac: mac, p_key: key, p_name: name, p_kind: tab }
+  if (tab === 'm3u') {
+    const url = $('plUrl').value.trim()
+    if (!url) return show($('dashMsg'), 'err', 'Renseignez l\'URL M3U.')
+    args.p_url = url
+  } else {
+    args.p_host = $('xtHost').value.trim(); args.p_user = $('xtUser').value.trim(); args.p_pass = $('xtPass').value.trim()
+    if (!args.p_host || !args.p_user) return show($('dashMsg'), 'err', 'Serveur et utilisateur requis.')
+  }
+  $('addBtn').disabled = true
+  try {
+    const { error } = await sb.rpc('playlist_add', args)
+    if (error) throw error
+    show($('dashMsg'), 'ok', 'Playlist ajoutée ✓ Elle apparaîtra dans PULSE.')
+    $('plName').value = ''; $('plUrl').value = ''
+    await refresh()
+  } catch (e) { show($('dashMsg'), 'err', 'Échec de l\'ajout.') }
+  finally { $('addBtn').disabled = false }
+}
+
+async function deletePlaylist(id) {
+  if (!confirm('Supprimer cette playlist ?')) return
+  // suppression directe non exposée en RPC ici : à brancher si besoin via RPC dédiée
+  show($('dashMsg'), 'err', 'Suppression : à activer côté serveur (RPC).')
+}
+
+async function refresh() {
+  const { data } = await sb.rpc('device_state', { p_mac: mac, p_key: key })
+  if (data && !data.error) renderDash(data)
+}
+$('refreshBtn').onclick = refresh
+$('logoutBtn').onclick = () => { localStorage.removeItem('pulse.web.mac'); localStorage.removeItem('pulse.web.key'); location.reload() }
+
+// ── Auto-login si déjà connecté ──
+const sMac = localStorage.getItem('pulse.web.mac'), sKey = localStorage.getItem('pulse.web.key')
+if (sMac && sKey) { $('mac').value = sMac; $('key').value = sKey; $('loginBtn').click() }
+</script>
+</body>
+</html>
